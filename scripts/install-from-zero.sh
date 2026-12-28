@@ -48,7 +48,7 @@ EOF
 cat > "$INSTALL_DIR/compose.yml" <<'EOF'
 services:
   teslamate:
-    image: teslamate/teslamate:4.5.0
+    image: teslamate/teslamate:4.6.0
     restart: always
     environment:
       ENCRYPTION_KEY: ${ENCRYPTION_KEY}

@@ -2,11 +2,11 @@
 
 这是一份给第一次部署 TeslaMate 的完整说明。按本文操作后，你会得到：
 
-- 官方 TeslaMate 4.5.0；
-- `teslamate-chinese-dashboards` v1.13.0 中文版仪表盘；
+- 官方 TeslaMate 4.6.0；
+- `teslamate-chinese-dashboards` v1.14.0 中文版仪表盘；
 - 本仓库的高德定位跳转、中文菜单、Grafana 分组导航等优化。
 
-本仓库不是 TeslaMate 的替代品，而是安装在 **官方 TeslaMate + 中文版仪表盘** 之上的补丁层。当前经过完整验证的组合是：TeslaMate **4.5.0**、中文版仪表盘 **v1.13.0**、本补丁 **v1.2.2**。不要把“最新版”直接替换进这套组合；有新版本时，以 [兼容性页面](compatibility.md) 和 [Releases](https://github.com/huangkouping/teslamate-cn-patches/releases) 标明的支持范围为准。
+本仓库不是 TeslaMate 的替代品，而是安装在 **官方 TeslaMate + 中文版仪表盘** 之上的补丁层。当前经过完整验证的组合是：TeslaMate **4.6.0**、中文版仪表盘 **v1.14.0**、本补丁 **v1.3.0**。不要把“最新版”直接替换进这套组合；有新版本时，以 [兼容性页面](compatibility.md) 和 [Releases](https://github.com/huangkouping/teslamate-cn-patches/releases) 标明的支持范围为准。
 
 已有 TeslaMate 的用户不要重复执行本页的一键脚本，以免覆盖现有 Compose 配置；请改看 [已有系统安装与升级](installation.md)。
 
@@ -35,8 +35,8 @@ curl -fsSL https://raw.githubusercontent.com/huangkouping/teslamate-cn-patches/m
 1. 检查 `curl`、Git、OpenSSL、Docker 和 Docker Compose；缺少基础工具时先用系统包管理器安装。
 2. 没有 Docker 时，使用 [Docker 官方安装脚本](https://docs.docker.com/engine/install/) 安装 Docker，并启动 Docker 服务。
 3. 在 `/opt/teslamate` 创建官方基础服务、生成数据库密码和 TeslaMate 加密密钥。
-4. 启动 TeslaMate 4.5.0、PostgreSQL、Grafana 和 MQTT。
-5. 自动迁移已验证的中文版仪表盘 v1.13.0，并应用本仓库的 Grafana 导航优化；若已检测到标准 Nginx 站点，也会注入原生页面优化。
+4. 启动 TeslaMate 4.6.0、PostgreSQL、Grafana 和 MQTT。
+5. 自动迁移已验证的中文版仪表盘 v1.14.0，并应用本仓库的 Grafana 导航优化；若已检测到标准 Nginx 站点，也会注入原生页面优化。
 6. 在终端显示 Grafana 初始密码。
 
 安装过程会下载镜像，因此首次耗时主要取决于服务器网络。若中途因网络问题失败，先解决网络或代理问题；确认 `/opt/teslamate/compose.yml` 是否已经生成。为防止覆盖数据，一键脚本发现该文件已存在时会主动停止，而不会覆盖原部署。

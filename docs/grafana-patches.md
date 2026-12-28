@@ -19,4 +19,4 @@ python3 scripts/sync_grafana_navigation.py --backup-dir ./backups
 
 ## 分类标签
 
-共享菜单按 `nav_common`（车况）、`nav_trip`（行程轨迹）、`nav_drive`（驾驶与能耗）、`nav_charge`（充电统计，含费用）、`nav_battery`（电池）标签聚合，定义集中在 `scripts/nav_definition.py`。该文件同时声明了静音面板（概览 / 首页 / 状态 / 不完整的数据，不进菜单）。中文版仪表盘 v1.13 的 UID 已覆盖；新版本新增页面默认不进菜单，需要时在 `nav_definition.py` 里归类，再跑一次自愈即可。
+共享菜单按 `nav_common`（车况）、`nav_trip`（行程轨迹）、`nav_drive`（驾驶与能耗）、`nav_charge`（充电统计，含费用）、`nav_battery`（电池）标签聚合，定义集中在 `scripts/nav_definition.py`。该文件同时声明了静音面板（概览 / 首页 / 状态 / 不完整的数据，不进菜单）。中文版仪表盘 v1.13 / v1.14 的 UID 已覆盖；再往后新增的页面不用手工补 uid —— `nav_definition.py` 里的 `AUTO_RULES` 会按标题关键词自动归类，归类结果打印在自愈日志里，需要时把显式 uid 补进去即可固定。

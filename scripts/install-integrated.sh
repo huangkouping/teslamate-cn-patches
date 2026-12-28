@@ -4,8 +4,8 @@
 
 set -euo pipefail
 
-PATCH_VERSION="v1.2.3"
-CN_VERSION="v1.13.0"
+PATCH_VERSION="v1.3.0"
+CN_VERSION="v1.14.0"
 CN_REPO="https://github.com/wjsall/teslamate-chinese-dashboards.git"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 UPSTREAM_DIR="${ROOT_DIR}/.upstream/teslamate-chinese-dashboards-${CN_VERSION}"
@@ -64,8 +64,8 @@ if [[ ! -f "$COMPOSE_FILE" ]]; then
   echo "找不到 Compose 文件：$COMPOSE_FILE" >&2
   exit 1
 fi
-if ! grep -Eq "teslamate/teslamate:4\\.5\\.0([[:space:]]|$|[\\\"'])" "$COMPOSE_FILE"; then
-  echo "当前安装器仅验证 TeslaMate 4.5.0；请先按 docs/upgrading.md 升级官方 TeslaMate 到 4.5.0，再运行本脚本。" >&2
+if ! grep -Eq "teslamate/teslamate:4\\.(5|6)\\.0([[:space:]]|$|[\\\"'])" "$COMPOSE_FILE"; then
+  echo "当前安装器验证过 TeslaMate 4.5.0 与 4.6.0；请先按 docs/upgrading.md 把官方 TeslaMate 升到 4.6.0（或 4.5.0），再运行本脚本。" >&2
   exit 2
 fi
 

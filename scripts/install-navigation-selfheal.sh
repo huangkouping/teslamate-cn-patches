@@ -92,7 +92,8 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 EnvironmentFile=${ENV_FILE}
-ExecStart=/usr/bin/env python3 ${ROOT_DIR}/scripts/reapply_grafana_customizations.py --backup-dir ${BACKUP_DIR} --keep-backups 5 --quiet
+WorkingDirectory=${COMPOSE_DIR}
+ExecStart=/usr/bin/env python3 ${ROOT_DIR}/scripts/reapply_grafana_customizations.py --backup-dir ${BACKUP_DIR} --keep-backups 5 --quiet --sync-dashboards
 TimeoutStartSec=5min
 UNIT
 
