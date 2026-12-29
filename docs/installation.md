@@ -73,11 +73,13 @@ python3 scripts/sync_grafana_navigation.py --backup-dir ./backups
 python3 scripts/patch_overview_empty_state.py --backup-dir ./backups
 ```
 
-## 5. 可选：TeslaMate 4.5.0 高德底图
+## 5. 可选：TeslaMate 高德底图
 
-仅适用于 [兼容性说明](compatibility.md)中列出的 TeslaMate **4.5.0**。脚本先校验官方前端资源的 SHA-256；不匹配时会拒绝执行。
+高德底图是版本专用补丁。脚本先校验官方前端资源的 SHA-256 和压缩锚点；不匹配时会拒绝执行。详细原理、验收和升级流程见 [高德底图前端补丁说明](amap-frontend-patch.md)。
 
-在 Docker Compose 项目目录执行（服务名按官方 compose 文件的 `teslamate`）：
+### 5.1 TeslaMate 4.5.0
+
+适用于 [兼容性说明](compatibility.md)中列出的 TeslaMate **4.5.0**。在 Docker Compose 项目目录执行（服务名按官方 compose 文件的 `teslamate`）：
 
 ```bash
 cd /opt/teslamate-cn-patches
@@ -87,18 +89,34 @@ python3 scripts/patch_teslamate_amap.py \
   ./assets/app-50251e2ae44831f4771df63f9253c265-amap.js
 ```
 
-接着把 [高德地图 Nginx 示例](../nginx/teslamate-amap-4.5.0.conf.example)中的单个 `location` 合并进相同 HTTPS `server` 块，检查并重载 Nginx：
+接着把 [4.5.0 Nginx 示例](../nginx/teslamate-amap-4.5.0.conf.example)中的单个 `location` 合并进相同 HTTPS `server` 块。
+
+### 5.2 TeslaMate 4.6.0
+
+适用于已验证的 TeslaMate **4.6.0**。从容器导出官方原生 JS 后运行：
+
+```bash
+cd /opt/teslamate-cn-patches
+docker compose cp teslamate:/opt/app/lib/teslamate-4.6.0/priv/static/assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86.js ./assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-original.js
+python3 scripts/patch_teslamate_amap_4_6_0.py \
+  ./assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-original.js \
+  ./assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-amap.js
+```
+
+接着把 [4.6.0 Nginx 示例](../nginx/teslamate-amap-4.6.0.conf.example)中的单个 `location` 合并进相同 HTTPS `server` 块。4.6.0 不需要再用 Nginx `sub_filter` 替换 OSM 瓦片或署名；瓦片、GCJ 纠偏和 Leaflet 前缀在前端补丁中处理。
+
+检查并重载：
 
 ```bash
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-不要上传 `app-*-original.js` 或生成的 `app-*-amap.js` 到 GitHub；它们属于上游编译资源。升级 TeslaMate 后，应删除生成文件、移除该 Nginx `location`，然后等待新的兼容 Release。
+不要上传 `app-*-original.js` 或生成的 `app-*-amap.js` 到 GitHub；它们属于上游编译资源。升级 TeslaMate 后，应删除生成文件、移除该 Nginx `location`，然后按新版本重新核对锚点并更新脚本。
 
 ## 6. 验收清单
 
 1. TeslaMate 控制台：中文分组、双列菜单正常；位置图标进入高德地图且定位无偏移。
-2. TeslaMate 地图（若执行第 5 步的可选高德底图）：右下角显示“高德地图”，放大后的地图仍为高德。
+2. TeslaMate 地图（若执行第 5 步的可选高德底图）：右下角显示“© 高德地图”，放大后的地图仍为高德，车辆标记无明显漂移。
 3. Grafana：导航在车/地图/时间等筛选器之前（首页 / 车况 / 行程轨迹 / 驾驶与能耗 / 充电统计 / 电池 / 帮助）；桌面端长菜单为两列，手机端单列。
 4. 点击“帮助”：显示三个外部链接；按钮自身不直接跳转。
 5. 概览页在选定时间范围无行程时，三张卡片显示“暂无行驶数据”。

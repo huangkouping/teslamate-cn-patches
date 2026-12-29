@@ -1,0 +1,86 @@
+# 高德底图前端补丁说明
+
+TeslaMate 首页地图默认使用 OpenStreetMap。接入高德底图时，不能只在 Nginx 里替换 HTML 文本；需要在版本对应的前端 JS 中同时处理三件事：
+
+1. 把地图 `tileLayer` 的瓦片地址换成高德 xyz 瓦片；
+2. 把车辆标记和实时更新标记的 WGS-84 坐标转换为 GCJ-02，否则高德底图上会有定位漂移；
+3. 4.6.0 补丁同时去掉 Leaflet 署名前缀，地图右下角只显示“高德地图”；4.5.0 旧补丁未做这一项。
+
+Grafana 面板里的高德瓦片是另一个独立配置，不在本说明范围内。
+
+## 已验证版本
+
+| TeslaMate | 前端资源 | 补丁脚本 | Nginx 示例 |
+| --- | --- | --- | --- |
+| 4.5.0 | `app-50251e2ae44831f4771df63f9253c265.js` | `scripts/patch_teslamate_amap.py` | `nginx/teslamate-amap-4.5.0.conf.example` |
+| 4.6.0 | `app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86.js` | `scripts/patch_teslamate_amap_4_6_0.py` | `nginx/teslamate-amap-4.6.0.conf.example` |
+
+补丁脚本会先校验上游资源的 SHA-256；版本、哈希或压缩锚点不一致时，脚本会拒绝执行，避免把旧补丁套到新版本上。
+
+## 在 4.6.0 服务器上生成补丁
+
+以下路径按现网 `/opt/teslamate-chinese` 编写；其他部署把目录换成实际 Compose 自定义目录即可。
+
+```bash
+cd /opt/teslamate-chinese
+
+# 1. 从容器导出官方原生 JS（不要直接修改容器内文件）
+sudo docker cp teslamate-chinese-teslamate-1:/opt/app/lib/teslamate-4.6.0/priv/static/assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86.js \
+  ./customizations/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-native.js
+
+# 2. 运行仓库脚本生成高德补丁副本
+python3 /opt/teslamate-cn-patches/scripts/patch_teslamate_amap_4_6_0.py \
+  ./customizations/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-native.js \
+  ./customizations/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-cn.js
+```
+
+脚本生成的是服务器本地补丁副本；不要把上游编译的 `app-*.js` 或生成后的补丁 JS 提交到 GitHub。
+
+## 配置 Nginx
+
+合并 `nginx/teslamate-amap-4.6.0.conf.example` 中的精确 `location` 到现有 HTTPS `server` 块：
+
+```nginx
+location = /assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86.js {
+    alias /opt/teslamate-chinese/customizations/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-cn.js;
+    default_type application/javascript;
+    add_header Cache-Control "no-store";
+}
+```
+
+检查并重载：
+
+```bash
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+4.6.0 不再配置 Nginx HTML `sub_filter` 去替换 OSM 瓦片、OSM 署名或 OpenStreetMap 文案。这些替换容易被前端补丁绕过，也会让两套规则互相叠加。
+
+## 验收清单
+
+1. 浏览器强制刷新首页；
+2. Network 中地图瓦片请求域名应为 `webrd01.is.autonavi.com`，不应出现 `tile.openstreetmap.org`；
+3. 右下角署名应为“© 高德地图”，不应再出现 `Leaflet |`；
+4. 车辆标记与实际道路/建筑位置对齐；实时坐标更新后标记位置仍正常；
+5. 浏览器控制台无新增 `error` / `warning`；
+6. WebSocket `/live/websocket` 返回 `101`，车辆状态可刷新。
+
+## 升级到更新版本时怎么做
+
+1. 先记录当前 TeslaMate 镜像 tag 和首页 HTML 引用的 `app-*.js` 文件名；
+2. 升级后导出新的原生 JS，核对 SHA-256 和压缩锚点；
+3. 旧补丁脚本不能跨版本直接复用：先复制一份脚本，按新版本重新定位：
+   - 两处 `tileLayer:JSON.parse(this.el.dataset.tileLayer)`；
+   - 首屏标记坐标拆分；
+   - 实时更新标记坐标拆分；
+   - Leaflet attribution `prefix`；
+4. 本地运行脚本生成补丁，确认锚点都唯一命中；
+5. 浏览器验收瓦片域名、署名、标记位置、控制台错误和 WebSocket；
+6. 验收通过后，再把脚本、Nginx 示例和文档更新提交到仓库。
+
+## 回退
+
+- 保留原生 JS 备份和 Nginx 配置备份；
+- 回退时移除 4.6.0 的 `location` alias，让 Nginx 重新使用容器内官方 JS；
+- 不要通过把 TeslaMate 版本回滚当作前端问题的修复手段。

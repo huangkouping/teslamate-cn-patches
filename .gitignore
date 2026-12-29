@@ -5,3 +5,9 @@
 *.sql
 *.dump
 backups/
+
+# Upstream compiled frontend assets are generated on the server, not distributed here.
+assets/app-*-original.js
+assets/app-*-amap.js
+assets/app-*-cn.js
+.tmp-amap46/
