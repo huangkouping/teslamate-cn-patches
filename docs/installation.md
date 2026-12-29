@@ -7,7 +7,7 @@
 ## 0. 安装前检查
 
 - TeslaMate 与 Grafana 已正常运行，且通过 Nginx 对外提供服务。
-- 服务器具备 `git`、`python3`、Nginx；若要使用高德底图补丁，还需要 Docker Compose。
+- 服务器具备 `git`、`python3`、Nginx 和 Docker Compose；默认高德前端补丁需要从运行中的 TeslaMate 容器导出原生 JS 并生成本地补丁副本。
 - 先备份当前 Nginx 配置。不要把域名、证书、密码、令牌或数据库备份提交到本仓库。
 
 ## 1. 获取补丁
@@ -73,11 +73,9 @@ python3 scripts/sync_grafana_navigation.py --backup-dir ./backups
 python3 scripts/patch_overview_empty_state.py --backup-dir ./backups
 ```
 
-## 5. 可选：TeslaMate 高德底图
+## 5. 默认高德前端补丁
 
-> 高德底图是**手动可选步骤**。前面的 `install-integrated.sh` 只会安装中文菜单、Grafana 导航和自愈定时器，不会自动生成或 alias 高德前端补丁。
-
-高德底图是版本专用补丁。脚本先校验官方前端资源的 SHA-256 和压缩锚点；不匹配时会拒绝执行。详细原理、验收和升级流程见 [高德底图前端补丁说明](amap-frontend-patch.md)。
+高德底图、WGS-84 → GCJ-02 坐标纠偏、Leaflet 署名清理是本仓库默认包含的版本专用前端补丁。正常整合安装时，`install-integrated.sh` 会调用 `scripts/amap_frontend_patch.py` 识别当前 Compose 镜像版本，从运行中的 TeslaMate 容器导出原生 JS，生成本地补丁副本，并把对应 Nginx `location` 写入浏览器补丁配置。
 
 下面命令里有两个目录，不要混淆：
 
@@ -86,44 +84,26 @@ python3 scripts/patch_overview_empty_state.py --backup-dir ./backups
 
 补丁产物默认放在仓库的 `assets/` 目录；这些 `app-*.js` 已被 `.gitignore` 忽略，不要提交到 GitHub。
 
-### 5.1 导出容器内的原生 JS
-
-先进入 Compose 目录，确认实际文件名是 `compose.yml` 还是 `docker-compose.yml`，再用 Docker Compose 把官方原生 JS 复制到仓库 `assets/`。服务名按 Compose 文件为 `teslamate`；路径中的 TeslaMate 版本目录以容器内实际路径为准。
-
-TeslaMate **4.5.0**：
-
-```bash
-cd /opt/teslamate
-ls -1 compose.yml docker-compose.yml 2>/dev/null
-sudo docker compose cp teslamate:/opt/app/lib/teslamate-4.5.0/priv/static/assets/app-50251e2ae44831f4771df63f9253c265.js \
-  /opt/teslamate-cn-patches/assets/app-50251e2ae44831f4771df63f9253c265-original.js
-```
-
-TeslaMate **4.6.0**：
-
-```bash
-cd /opt/teslamate
-ls -1 compose.yml docker-compose.yml 2>/dev/null
-sudo docker compose cp teslamate:/opt/app/lib/teslamate-4.6.0/priv/static/assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86.js \
-  /opt/teslamate-cn-patches/assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-original.js
-```
-
-> `docker compose cp` 必须在 Compose 目录内执行；如果文件不在当前目录，或 Compose 项目由其他文件指定，可显式加上 `-f compose.yml` 或 `-f docker-compose.yml`。
-
-### 5.2 生成高德补丁 JS
-
-回到仓库目录，运行对应版本的补丁脚本：
-
-**4.5.0：**
+### 5.1 自动生成（整合安装已包含）
 
 ```bash
 cd /opt/teslamate-cn-patches
-python3 scripts/patch_teslamate_amap.py \
-  ./assets/app-50251e2ae44831f4771df63f9253c265-original.js \
-  ./assets/app-50251e2ae44831f4771df63f9253c265-amap.js
+python3 scripts/amap_frontend_patch.py --compose-file /opt/teslamate-chinese/docker-compose.yml --json
 ```
 
-**4.6.0：**
+把 `--compose-file` 换成你的实际 Compose 文件路径。脚本会先校验官方前端资源的 SHA-256 和压缩锚点；不匹配时拒绝执行，不写入补丁副本。详细原理、验收和升级流程见 [高德底图前端补丁说明](amap-frontend-patch.md)。
+
+### 5.2 手动生成（仅排查或重跑时使用）
+
+如需单独重跑某个版本，可直接调用版本专用脚本。先导出原生 JS：
+
+```bash
+cd /opt/teslamate
+sudo docker compose -f docker-compose.yml cp teslamate:/opt/app/lib/teslamate-4.6.0/priv/static/assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86.js \
+  /opt/teslamate-cn-patches/assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-original.js
+```
+
+再运行对应版本脚本：
 
 ```bash
 cd /opt/teslamate-cn-patches
@@ -132,9 +112,11 @@ python3 scripts/patch_teslamate_amap_4_6_0.py \
   ./assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-amap.js
 ```
 
-### 5.3 配置 Nginx
+4.5.0 使用 `scripts/patch_teslamate_amap.py` 和对应的 4.5.0 原生 JS。
 
-把对应版本 Nginx 示例中的单个 `location` 合并进现有 HTTPS `server` 块：
+### 5.3 Nginx 接入
+
+正常自动配置会写入当前版本的精确 `location`。手动参考：
 
 - 4.5.0：[teslamate-amap-4.5.0.conf.example](../nginx/teslamate-amap-4.5.0.conf.example)
 - 4.6.0：[teslamate-amap-4.6.0.conf.example](../nginx/teslamate-amap-4.6.0.conf.example)
@@ -154,7 +136,7 @@ sudo nginx -t && sudo systemctl reload nginx
 ## 6. 验收清单
 
 1. TeslaMate 控制台：中文分组、双列菜单正常；位置图标进入高德地图且定位无偏移。
-2. TeslaMate 地图（若执行第 5 步的可选高德底图）：右下角显示“© 高德地图”，放大后的地图仍为高德，车辆标记无明显漂移。
+2. TeslaMate 地图：右下角显示“© 高德地图”，放大后的地图仍为高德，车辆标记无明显漂移。
 3. Grafana：导航在车/地图/时间等筛选器之前（首页 / 车况 / 行程轨迹 / 驾驶与能耗 / 充电统计 / 电池 / 帮助）；桌面端长菜单为两列，手机端单列。
 4. 点击“帮助”：显示三个外部链接；按钮自身不直接跳转。
 5. 概览页在选定时间范围无行程时，三张卡片显示“暂无行驶数据”。

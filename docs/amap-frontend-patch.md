@@ -19,16 +19,22 @@ Grafana 面板里的高德瓦片是另一个独立配置，不在本说明范围
 
 ## 生成补丁
 
-通用步骤是：先在 Compose 目录从容器导出官方原生 JS，再在仓库目录运行对应版本脚本生成补丁副本。不要直接修改容器内文件。
+正常安装时由 `install-integrated.sh` / `configure_nginx.py` 自动调用 `scripts/amap_frontend_patch.py`，根据 Compose 文件识别当前版本，从运行中的容器导出官方原生 JS 并生成补丁副本。不要直接修改容器内文件。
+
+自动命令：
 
 ```bash
-# 1. 进入保存 Compose 文件的目录，导出原生 JS
+cd /opt/teslamate-cn-patches
+python3 scripts/amap_frontend_patch.py --compose-file /opt/teslamate-chinese/docker-compose.yml --json
+```
+
+手动重跑或排查时，可先在 Compose 目录导出原生 JS，再回到仓库目录运行版本专用脚本：
+
+```bash
 cd /opt/teslamate   # 或你的实际 Compose 目录，例如 /opt/teslamate-chinese
-ls -1 compose.yml docker-compose.yml 2>/dev/null
 sudo docker compose cp teslamate:/opt/app/lib/teslamate-4.6.0/priv/static/assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86.js \
   /opt/teslamate-cn-patches/assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-original.js
 
-# 2. 回到仓库目录，运行 4.6.0 补丁脚本
 cd /opt/teslamate-cn-patches
 python3 scripts/patch_teslamate_amap_4_6_0.py \
   ./assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-original.js \
@@ -41,7 +47,7 @@ python3 scripts/patch_teslamate_amap_4_6_0.py \
 
 ## 配置 Nginx
 
-合并 `nginx/teslamate-amap-4.6.0.conf.example` 中的精确 `location` 到现有 HTTPS `server` 块：
+自动配置会写入当前版本的精确 `location`。手动参考时，把 `nginx/teslamate-amap-4.6.0.conf.example` 中的条目合并到现有 HTTPS `server` 块：
 
 ```nginx
 location = /assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86.js {

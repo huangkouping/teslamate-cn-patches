@@ -1,6 +1,6 @@
-# TeslaMate 4.5.0 高德地图适配资源。合并到现有 HTTPS server 块。
-# 仅在运行 scripts/patch_teslamate_amap.py 成功后启用；不要覆盖自身的
-# server_name、TLS 证书、认证配置或 proxy_pass。
+# TeslaMate 4.5.0 高德地图适配资源。自动安装时由 configure_nginx.py 生成 alias；
+# 手动合并时，先确认 scripts/amap_frontend_patch.py 已成功生成补丁 JS。
+# 不要覆盖自身的 server_name、TLS 证书、认证配置或 proxy_pass。
 location = /assets/app-50251e2ae44831f4771df63f9253c265.js {
     alias /opt/teslamate-cn-patches/assets/app-50251e2ae44831f4771df63f9253c265-amap.js;
     default_type application/javascript;

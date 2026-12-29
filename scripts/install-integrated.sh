@@ -73,8 +73,9 @@ cat <<EOF
 将执行以下受控操作：
   1. 使用中文版仪表盘 ${CN_VERSION} 的官方迁移脚本，把官方 Grafana 切换为中文版；
   2. 通过 Grafana API 应用本仓库 ${PATCH_VERSION} 的分类、6 项分类导航与概览提示；
-  3. 安装 systemd 自愈定时器（teslamate-cn-nav.timer），Grafana 重启后导航自动恢复；
-  4. 在 ${ROOT_DIR}/backups 中保留仪表盘修改前的备份。
+  3. 生成默认高德前端补丁（高德瓦片、GCJ-02 坐标纠偏、Leaflet 署名前缀），并在可自动识别站点时接入 Nginx；
+  4. 安装 systemd 自愈定时器（teslamate-cn-nav.timer），Grafana 重启后导航自动恢复；
+  5. 在 ${ROOT_DIR}/backups 中保留仪表盘修改前的备份。
 
 不会修改 TeslaMate、PostgreSQL 或已有车辆数据。
 EOF
@@ -115,6 +116,14 @@ cd "$ROOT_DIR"
 python3 scripts/reapply_grafana_customizations.py --backup-dir ./backups
 python3 scripts/patch_overview_empty_state.py --backup-dir ./backups
 
+amap_patch_ok=0
+printf '\n==> 生成默认高德前端补丁（瓦片、坐标纠偏、署名清理）\n'
+if python3 scripts/amap_frontend_patch.py --compose-file "$COMPOSE_FILE" --json; then
+  amap_patch_ok=1
+else
+  echo "高德前端补丁生成失败；Grafana 与中文菜单不受影响。请按 docs/amap-frontend-patch.md 排查。" >&2
+fi
+
 selfheal_installed=0
 if [[ "$SELFHEAL" == "1" ]] && command -v systemctl >/dev/null 2>&1; then
   printf '\n==> 安装导航自愈定时器（重启后自动恢复分类导航）\n'
@@ -135,6 +144,7 @@ if command -v nginx >/dev/null 2>&1; then
   printf '\n==> 配置 Nginx 浏览器补丁\n'
   nginx_args=(--root "$ROOT_DIR")
   [[ -n "$NGINX_CONFIG" ]] && nginx_args+=(--config "$NGINX_CONFIG")
+  nginx_args+=(--compose-file "$COMPOSE_FILE")
   if python3 scripts/configure_nginx.py "${nginx_args[@]}"; then
     nginx_configured=1
   else
@@ -156,7 +166,11 @@ else
 fi
 
 if [[ "$nginx_configured" == "1" ]]; then
-  echo "Nginx 浏览器补丁已自动配置并重载；请使用浏览器强制刷新或无痕窗口验收。"
+  if [[ "$amap_patch_ok" == "1" ]]; then
+    echo "Nginx 浏览器补丁和高德前端 alias 已自动配置并重载；请使用浏览器强制刷新或无痕窗口验收。"
+  else
+    echo "Nginx 浏览器补丁已自动配置并重载；高德前端补丁未生成，请先按上方提示修复。"
+  fi
 else
   cat <<EOF
 

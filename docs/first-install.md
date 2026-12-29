@@ -4,7 +4,7 @@
 
 - 官方 TeslaMate 4.6.0；
 - `teslamate-chinese-dashboards` v1.14.0 中文版仪表盘；
-- 本仓库的高德定位跳转、中文菜单、Grafana 分组导航等优化；首页高德底图为安装完成后的可选手动补丁，见 [安装说明](installation.md#5-可选teslamate-高德底图)。
+- 本仓库的中文菜单、Grafana 分组导航、高德定位跳转、高德底图、车辆坐标纠偏和 Leaflet 署名清理，均为默认包含项，见 [安装说明](installation.md#5-默认高德前端补丁)。
 
 本仓库不是 TeslaMate 的替代品，而是安装在 **官方 TeslaMate + 中文版仪表盘** 之上的补丁层。当前经过完整验证的组合是：TeslaMate **4.6.0**、中文版仪表盘 **v1.14.0**、本补丁 **v1.3.0**。不要把“最新版”直接替换进这套组合；有新版本时，以 [兼容性页面](compatibility.md) 和 [Releases](https://github.com/huangkouping/teslamate-cn-patches/releases) 标明的支持范围为准。
 
@@ -36,7 +36,7 @@ curl -fsSL https://raw.githubusercontent.com/huangkouping/teslamate-cn-patches/m
 2. 没有 Docker 时，使用 [Docker 官方安装脚本](https://docs.docker.com/engine/install/) 安装 Docker，并启动 Docker 服务。
 3. 在 `/opt/teslamate` 创建官方基础服务、生成数据库密码和 TeslaMate 加密密钥。
 4. 启动 TeslaMate 4.6.0、PostgreSQL、Grafana 和 MQTT。
-5. 自动迁移已验证的中文版仪表盘 v1.14.0，并应用本仓库的 Grafana 导航优化；若已检测到标准 Nginx 站点，也会注入原生中文菜单和高德跳转脚本。首页高德底图补丁不在此自动步骤中。
+5. 自动迁移已验证的中文版仪表盘 v1.14.0，并应用本仓库的 Grafana 导航优化；若已检测到标准 Nginx 站点，会注入原生中文菜单、高德跳转脚本，并生成当前版本高德底图补丁（含坐标纠偏和署名清理）。
 6. 在终端显示 Grafana 初始密码。
 
 安装过程会下载镜像，因此首次耗时主要取决于服务器网络。若中途因网络问题失败，先解决网络或代理问题；确认 `/opt/teslamate/compose.yml` 是否已经生成。为防止覆盖数据，一键脚本发现该文件已存在时会主动停止，而不会覆盖原部署。
@@ -103,11 +103,11 @@ sudo docker compose logs --tail=100 grafana
 3. 仅由 Nginx 对外开放 80/443，Docker 的 4000、3000、1883 端口仅限内网或防火墙白名单；
 4. 为 TeslaMate 和 Grafana 加上访问限制（VPN、Cloudflare Access、Basic Auth 或 IP 白名单至少选择一种）。
 
-Nginx 已准备好以后，运行下面命令注入浏览器补丁。它只会自动处理能安全识别的单个 TeslaMate 站点，不会猜测多个站点配置：
+Nginx 已准备好以后，运行下面命令注入浏览器补丁。它只会自动处理能安全识别的单个 TeslaMate 站点，不会猜测多个站点配置；同时根据传入的 Compose 文件生成当前版本高德前端补丁：
 
 ```bash
 cd /opt/teslamate-cn-patches
-sudo python3 scripts/configure_nginx.py --root /opt/teslamate-cn-patches
+sudo python3 scripts/configure_nginx.py --root /opt/teslamate-cn-patches --compose-file /opt/teslamate/compose.yml
 ```
 
 脚本会备份配置、写入补丁、执行 `nginx -t` 并重载；验证不通过会自动恢复，不能验证时不要强行重载。若服务器有多个站点，脚本会列出候选文件；从输出中复制 TeslaMate 对应的那一个，再运行同一命令并加 `--config` 参数。若你的 Nginx 还没有配置，请先按自己的域名和证书方案完成它，再执行上面的命令。可对照 [Nginx 示例](../nginx/teslamate-cn-patches.conf.example)，但不要用示例覆盖自己的 `server_name`、证书、访问控制或 `proxy_pass`。
@@ -126,7 +126,7 @@ TeslaMate 需要访问 Tesla 服务；安装还会从 GitHub 和 Docker 镜像�
 2. Grafana 的导航位于车辆、地图、时间等筛选器之前（首页 / 车况 / 行程轨迹 / 驾驶与能耗 / 充电统计 / 电池 / 帮助）；长菜单按整块分组分两列，窄屏自动单列。
 3. “帮助”按钮本身不跳转；点击后显示 TeslaMate官方、Grafana 中文版和全中文版补丁三个链接。
 4. 概览页在筛选时间范围内没有行程时，能耗和里程卡片显示“暂无行驶数据”，而不是空白。
-5. 若你按 [可选高德底图步骤](installation.md#5-可选teslamate-高德底图) 安装了底图补丁，地图右下角显示“© 高德地图”，放大后仍是高德底图，车辆标记无明显漂移。
+5. 地图右下角显示“© 高德地图”，放大后仍是高德底图，车辆标记无明显漂移。
 
 ## 常见问题
 

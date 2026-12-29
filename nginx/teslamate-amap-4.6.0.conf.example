@@ -1,6 +1,6 @@
-# TeslaMate 4.6.0 高德地图适配资源。合并到现有 HTTPS server 块。
-# 仅在运行 scripts/patch_teslamate_amap_4_6_0.py 成功后启用；不要覆盖自身的
-# server_name、TLS 证书、认证配置或 proxy_pass。
+# TeslaMate 4.6.0 高德地图适配资源。自动安装时由 configure_nginx.py 生成 alias；
+# 手动合并时，先确认 scripts/amap_frontend_patch.py 已成功生成补丁 JS。
+# 不要覆盖自身的 server_name、TLS 证书、认证配置或 proxy_pass。
 #
 # 4.6.0 的瓦片、GCJ-02 纠偏和 Leaflet 前缀都在前端补丁脚本中处理；
 # 这里不要再用 sub_filter 把 OSM 瓦片名替换成高德，避免和前端补丁叠加。
