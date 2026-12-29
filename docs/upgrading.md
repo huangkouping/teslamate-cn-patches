@@ -14,7 +14,7 @@ docker compose ps
 
 如果你的旧部署不在 `/opt/teslamate`，请进入保存 `compose.yml` 的实际目录后再执行以上命令；不要把示例路径原样复制到旧部署中。
 
-确认 TeslaMate、数据库和 Grafana 都处于运行状态后，再运行本仓库的整合安装器。不要使用未在 [兼容性说明](compatibility.md) 标明的“latest”或更高版本。
+确认 TeslaMate、数据库和 Grafana 都处于运行状态后，再运行本仓库的整合安装器。整合安装器会重新生成当前版本默认高德前端补丁（高德瓦片、GCJ-02 坐标纠偏、Leaflet 署名清理），并在可自动识别 Nginx 站点时写入对应 alias。不要使用未在 [兼容性说明](compatibility.md) 标明的“latest”或更高版本。
 
 TeslaMate 和 Grafana 镜像升级不会直接修改容器外的本仓库脚本；但上游页面结构、前端文件名及仪表盘标题可能变动，仍需验证。
 
@@ -26,7 +26,7 @@ TeslaMate 和 Grafana 镜像升级不会直接修改容器外的本仓库脚本�
 
 ## 升级后检查
 
-1. 原生 TeslaMate：打开控制台、检查中文菜单和高德跳转。
+1. 原生 TeslaMate：打开控制台、检查中文菜单、高德跳转、高德底图和车辆坐标位置。
 2. Grafana：确认面板数量随镜像变化（自愈会按 tag 自动导入），不需要手工导出 JSON。
 3. Grafana：确认导航位置、排序和两列菜单正常；`journalctl -u teslamate-cn-nav.service -n 20` 里能看到自动同步与自动归类的输出。
 4. 检查 Nginx 错误日志与浏览器控制台。

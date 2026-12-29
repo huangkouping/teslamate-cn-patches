@@ -100,6 +100,9 @@ migrate+=(bash "$UPSTREAM_DIR/migrate-from-official.sh")
 "${migrate[@]}"
 
 if [[ "$SKIP_GRAFANA" == "1" ]]; then
+  printf '\n==> 生成默认高德前端补丁（瓦片、坐标纠偏、署名清理）\n'
+  python3 scripts/amap_frontend_patch.py --compose-file "$COMPOSE_FILE" --json || \
+    echo "高德前端补丁生成失败；请按 docs/amap-frontend-patch.md 排查。" >&2
   echo "\n中文版仪表盘已迁移；按 docs/installation.md 合并 Nginx 片段后，再运行 Grafana 补丁。"
   exit 0
 fi

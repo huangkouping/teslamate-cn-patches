@@ -26,9 +26,13 @@ sudo git pull
 
 仓库中的 `assets/` 文件已经在目标目录内，**不需要再次用 `install` 复制同名文件**。
 
-## 2. 一次整合安装中文版仪表盘与 Grafana 补丁
+## 2. 按部署类型运行整合安装
 
-以下脚本锁定中文版仪表盘 **v1.14.0**，调用其官方 `migrate-from-official.sh` 将已有官方 Grafana 迁移为中文版，再调用本仓库脚本应用菜单分类、导航和概览空数据提示。迁移脚本会备份 Compose 配置；本仓库脚本会把仪表盘定义备份到 `./backups`。
+本仓库覆盖三类场景，高德底图、坐标纠偏和署名清理都包含在整合安装中：
+
+1. **一键从零安装**：直接使用 [首装说明](first-install.md) 的一条命令，不需要再手动运行本节命令。
+2. **已安装官方原版 TeslaMate**：在仓库目录运行整合安装器，由它迁移中文版仪表盘、应用 Grafana 补丁、生成默认高德前端补丁并尝试接入 Nginx。
+3. **已有中文版/补丁环境升级后**：`git pull` 后重跑同一个整合安装器；它会重新识别当前 TeslaMate 版本并刷新高德前端补丁。
 
 如果曾在 Grafana 手工修改过仪表盘，请先通过「仪表盘 → ⋮ → Export」导出 JSON；中文版迁移会加载自己的仪表盘定义，手工改动不应只依赖脚本备份。
 
@@ -37,7 +41,7 @@ cd /opt/teslamate-cn-patches
 sudo bash scripts/install-integrated.sh --compose-file /opt/teslamate/compose.yml
 ```
 
-`/opt/teslamate/compose.yml` 是本仓库一键从零安装生成的固定位置，直接复制即可；一键安装用户不需要再次运行本命令。若你的 TeslaMate 是以前按官方教程在其他目录部署的，请将该路径替换为该部署实际使用的 `compose.yml`：进入该文件所在目录，执行 `pwd`，将输出目录加上 `/compose.yml`。
+`/opt/teslamate/compose.yml` 是本仓库一键从零安装生成的固定位置；若你的 TeslaMate 部署在其他目录，请将该路径替换为实际 Compose 文件：进入保存 `compose.yml`/`docker-compose.yml` 的目录，执行 `pwd`，再拼接实际文件名。
 
 `--compose-file` 不能省略：安装器会据此检查 TeslaMate 是否为已验证的 **4.6.0**（或 4.5.0）。两者都不是时，先按 [升级说明](upgrading.md) 升级到 4.6.0，再重新运行。不要只因看到上游有更高版本就直接升级；新版本必须先在本仓库的兼容性页面与 Release 中列为已支持。运行中输入 Grafana 管理员密码即可；密码只在当前进程内使用，不写入文件。检测到标准 Nginx 单站点配置时，脚本会自动备份、写入补丁、执行 `nginx -t` 并重载；有多个站点时按提示增加 `--nginx-config` 并填写实际站点配置文件的路径。
 

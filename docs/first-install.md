@@ -144,7 +144,7 @@ TeslaMate 需要访问 Tesla 服务；安装还会从 GitHub 和 Docker 镜像�
 
 ### 想更新 TeslaMate 或中文版仪表盘
 
-先看 [兼容性与版本策略](compatibility.md)，再按 [升级说明](upgrading.md) 操作。只有 Release 明确列为支持的版本组合才建议升级；升级完成后需要重新运行整合安装，以恢复仪表盘分类和导航。
+先看 [兼容性与版本策略](compatibility.md)，再按 [升级说明](upgrading.md) 操作。只有 Release 明确列为支持的版本组合才建议升级；升级完成后需要重新运行整合安装，以恢复仪表盘分类、导航和当前版本高德前端补丁。
 
 ## 已有系统、手动安装与高级配置
 

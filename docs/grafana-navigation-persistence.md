@@ -119,7 +119,7 @@ docker restart <grafana 容器>
 ```bash
 # 1) 删掉 Compose 里以 grafana-provisioning 开头的那行挂载
 # 2) 重建容器，镜像会重新导入官方文件
-# 3) 重跑整合安装，把导航覆盖成补丁版
+# 3) 重跑整合安装，把导航覆盖成补丁版；同一安装流程会刷新默认高德前端补丁
 sudo bash scripts/install-integrated.sh --compose-file /opt/teslamate/compose.yml
 ```
 

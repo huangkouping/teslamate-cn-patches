@@ -8,7 +8,7 @@
 
 # TeslaMate CN Patches
 
-面向中国用户的 TeslaMate 二次优化补丁。它建立在 TeslaMate 官方项目之上，并整合指定版本的中文 Grafana 仪表盘：**官方 TeslaMate 安装完成后，只需运行本仓库的一次整合安装即可**。
+面向中国用户的 TeslaMate 二次优化补丁。它建立在 TeslaMate 官方项目之上，并整合指定版本的中文 Grafana 仪表盘与默认高德前端补丁：**官方 TeslaMate 安装完成后，只需运行本仓库的一次整合安装即可**。
 
 > 本仓库不包含车辆数据、账号、域名、令牌、私钥、数据库备份或地址库内容。下方效果图来自真实界面，公开使用前请自行确认其中位置与车辆信息是否适合公开。
 
@@ -18,9 +18,9 @@
 | --- | --- | --- |
 | 1 | [TeslaMate 官方](https://github.com/teslamate-org/teslamate) | 采集车辆状态、行程、充电和位置，提供原生网页。必须先安装。 |
 | 2 | [Grafana 中文版仪表盘](https://github.com/wjsall/teslamate-chinese-dashboards) | 为 TeslaMate 数据库提供中文分析仪表盘。必须在官方 TeslaMate 可用后安装。 |
-| 3 | **本仓库** | 优化中国地图跳转、原生控制台菜单、Grafana 导航、分类、空数据提示和升级恢复。 |
+| 3 | **本仓库** | 优化中国地图跳转、原生控制台菜单、默认高德底图与坐标纠偏、Grafana 导航、分类、空数据提示和升级恢复。 |
 
-安装关系为：**官方 TeslaMate → 本仓库的一次整合安装（中文版仪表盘 + 本补丁）**。
+安装关系为：**官方 TeslaMate → 本仓库的一次整合安装（中文版仪表盘 + 中文/Grafana 补丁 + 默认高德前端补丁）**。
 
 ## 一分钟开始（全新服务器）
 
@@ -73,13 +73,13 @@ TeslaMate 和 Grafana 都会持续演进，升级可能改变前端结构、面�
 
 **还没有安装 TeslaMate？** 请先阅读并完成 [从零开始：官方 TeslaMate + 中文优化](docs/first-install.md)。该页把官方基础部署、首次 Tesla 授权和本仓库的一次整合安装串成完整流程。
 
-**最简单的方式：一条命令。** 自动完成 Docker 环境、官方 TeslaMate 4.6.0、中文版仪表盘、6 项分类导航、导航自愈定时器；全新服务器无需输入任何密码（自动生成并在结尾打印）。
+**最简单的方式：一条命令。** 自动完成 Docker 环境、官方 TeslaMate 4.6.0、中文版仪表盘、6 项分类导航、默认高德底图/坐标纠偏补丁、导航自愈定时器；全新服务器无需输入任何密码（自动生成并在结尾打印）。
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/huangkouping/teslamate-cn-patches/main/scripts/install-from-zero.sh | sudo bash
 ```
 
-脚本会自动生成并保存密钥、启动官方 TeslaMate 4.6.0、迁移中文版并应用补丁、装好导航自愈；最后只需在网页完成 Tesla 账号授权。详见 [从零开始说明](docs/first-install.md)。
+脚本会自动生成并保存密钥、启动官方 TeslaMate 4.6.0、迁移中文版并应用补丁、生成默认高德前端补丁、装好导航自愈；最后只需在网页完成 Tesla 账号授权。详见 [从零开始说明](docs/first-install.md)。
 
 ### 先选你的情况（只走一条路径）
 
@@ -88,7 +88,7 @@ curl -fsSL https://raw.githubusercontent.com/huangkouping/teslamate-cn-patches/m
 | 从未安装 TeslaMate | 按 [从零开始安装](docs/first-install.md) 的一条命令完成基础服务、中文版和补丁安装。 |
 | 已有官方 TeslaMate，且版本为 4.6.0（或 4.5.0） | 跳到下方“第 1、2 步”，运行整合安装。 |
 | 已有官方 TeslaMate，但不是 4.6.0 / 4.5.0 | 先按 [升级说明](docs/upgrading.md) 升级到**已验证的 4.6.0**，确认服务正常后再运行整合安装。 |
-| 已有中文版仪表盘 | 不要重建数据库；先确认 TeslaMate 是 4.6.0，再按升级说明更新中文版并重跑本仓库的 Grafana 补丁。 |
+| 已有中文版仪表盘或补丁环境 | 不要重建数据库；先确认 TeslaMate 是 4.6.0，`git pull` 后重跑整合安装器，同步 Grafana 补丁和默认高德前端补丁。 |
 
 不要直接追逐“最新”标签：上游发布新版本后，先等待本仓库的兼容性页面和 Release 明确列出支持版本，避免前端地图补丁或仪表盘 UID 不匹配。
 
