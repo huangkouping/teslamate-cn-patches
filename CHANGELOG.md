@@ -5,6 +5,7 @@
 - 新增 TeslaMate **4.6.0** 高德底图前端补丁脚本 `scripts/patch_teslamate_amap_4_6_0.py`：基于官方 4.6.0 前端资源 SHA-256 校验，包装高德 xyz 瓦片、处理 WGS-84 → GCJ-02 标记纠偏，并清空 Leaflet 署名前缀。
 - 新增 `nginx/teslamate-amap-4.6.0.conf.example`：Nginx 只做 4.6.0 前端资源的精确 alias，不再用 `sub_filter` 替换 OSM 瓦片或署名。
 - 新增 `docs/amap-frontend-patch.md`：记录版本核对、补丁生成、Nginx 配置、浏览器验收和升级到更新版本时的锚点复核流程。
+- 校准安装文档：明确高德底图是手动可选项，整合安装器不会自动生成；区分仓库目录、Compose 目录和自定义补丁目录，补全跨 Compose 目录导出原生 JS、生成补丁副本和 Nginx alias 的可执行步骤。
 
 ## v1.3.0（2026-12-28）
 

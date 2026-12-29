@@ -75,35 +75,73 @@ python3 scripts/patch_overview_empty_state.py --backup-dir ./backups
 
 ## 5. 可选：TeslaMate 高德底图
 
+> 高德底图是**手动可选步骤**。前面的 `install-integrated.sh` 只会安装中文菜单、Grafana 导航和自愈定时器，不会自动生成或 alias 高德前端补丁。
+
 高德底图是版本专用补丁。脚本先校验官方前端资源的 SHA-256 和压缩锚点；不匹配时会拒绝执行。详细原理、验收和升级流程见 [高德底图前端补丁说明](amap-frontend-patch.md)。
 
-### 5.1 TeslaMate 4.5.0
+下面命令里有两个目录，不要混淆：
 
-适用于 [兼容性说明](compatibility.md)中列出的 TeslaMate **4.5.0**。在 Docker Compose 项目目录执行（服务名按官方 compose 文件的 `teslamate`）：
+- **仓库目录**：`/opt/teslamate-cn-patches`，存放补丁脚本、Nginx 示例和文档；
+- **Compose 目录**：保存 `compose.yml` 或 `docker-compose.yml` 的目录，例如一键安装的 `/opt/teslamate`，现网旧部署可能是 `/opt/teslamate-chinese`。
+
+补丁产物默认放在仓库的 `assets/` 目录；这些 `app-*.js` 已被 `.gitignore` 忽略，不要提交到 GitHub。
+
+### 5.1 导出容器内的原生 JS
+
+先进入 Compose 目录，确认实际文件名是 `compose.yml` 还是 `docker-compose.yml`，再用 Docker Compose 把官方原生 JS 复制到仓库 `assets/`。服务名按 Compose 文件为 `teslamate`；路径中的 TeslaMate 版本目录以容器内实际路径为准。
+
+TeslaMate **4.5.0**：
+
+```bash
+cd /opt/teslamate
+ls -1 compose.yml docker-compose.yml 2>/dev/null
+sudo docker compose cp teslamate:/opt/app/lib/teslamate-4.5.0/priv/static/assets/app-50251e2ae44831f4771df63f9253c265.js \
+  /opt/teslamate-cn-patches/assets/app-50251e2ae44831f4771df63f9253c265-original.js
+```
+
+TeslaMate **4.6.0**：
+
+```bash
+cd /opt/teslamate
+ls -1 compose.yml docker-compose.yml 2>/dev/null
+sudo docker compose cp teslamate:/opt/app/lib/teslamate-4.6.0/priv/static/assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86.js \
+  /opt/teslamate-cn-patches/assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-original.js
+```
+
+> `docker compose cp` 必须在 Compose 目录内执行；如果文件不在当前目录，或 Compose 项目由其他文件指定，可显式加上 `-f compose.yml` 或 `-f docker-compose.yml`。
+
+### 5.2 生成高德补丁 JS
+
+回到仓库目录，运行对应版本的补丁脚本：
+
+**4.5.0：**
 
 ```bash
 cd /opt/teslamate-cn-patches
-docker compose cp teslamate:/opt/app/lib/teslamate-4.5.0/priv/static/assets/app-50251e2ae44831f4771df63f9253c265.js ./assets/app-50251e2ae44831f4771df63f9253c265-original.js
 python3 scripts/patch_teslamate_amap.py \
   ./assets/app-50251e2ae44831f4771df63f9253c265-original.js \
   ./assets/app-50251e2ae44831f4771df63f9253c265-amap.js
 ```
 
-接着把 [4.5.0 Nginx 示例](../nginx/teslamate-amap-4.5.0.conf.example)中的单个 `location` 合并进相同 HTTPS `server` 块。
-
-### 5.2 TeslaMate 4.6.0
-
-适用于已验证的 TeslaMate **4.6.0**。从容器导出官方原生 JS 后运行：
+**4.6.0：**
 
 ```bash
 cd /opt/teslamate-cn-patches
-docker compose cp teslamate:/opt/app/lib/teslamate-4.6.0/priv/static/assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86.js ./assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-original.js
 python3 scripts/patch_teslamate_amap_4_6_0.py \
   ./assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-original.js \
   ./assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-amap.js
 ```
 
-接着把 [4.6.0 Nginx 示例](../nginx/teslamate-amap-4.6.0.conf.example)中的单个 `location` 合并进相同 HTTPS `server` 块。4.6.0 不需要再用 Nginx `sub_filter` 替换 OSM 瓦片或署名；瓦片、GCJ 纠偏和 Leaflet 前缀在前端补丁中处理。
+### 5.3 配置 Nginx
+
+把对应版本 Nginx 示例中的单个 `location` 合并进现有 HTTPS `server` 块：
+
+- 4.5.0：[teslamate-amap-4.5.0.conf.example](../nginx/teslamate-amap-4.5.0.conf.example)
+- 4.6.0：[teslamate-amap-4.6.0.conf.example](../nginx/teslamate-amap-4.6.0.conf.example)
+
+示例里的 alias 指向仓库 `assets/`。如果你的补丁产物放在其他自定义目录（例如现网 `/opt/teslamate-chinese/customizations/`），要把 `alias` 路径改成那个目录下的实际文件。
+
+4.6.0 不需要再用 Nginx `sub_filter` 替换 OSM 瓦片或署名；瓦片、GCJ 纠偏和 Leaflet 前缀都在前端补丁中处理。
 
 检查并重载：
 

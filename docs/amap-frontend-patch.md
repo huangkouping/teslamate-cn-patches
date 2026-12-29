@@ -17,24 +17,27 @@ Grafana 面板里的高德瓦片是另一个独立配置，不在本说明范围
 
 补丁脚本会先校验上游资源的 SHA-256；版本、哈希或压缩锚点不一致时，脚本会拒绝执行，避免把旧补丁套到新版本上。
 
-## 在 4.6.0 服务器上生成补丁
+## 生成补丁
 
-以下路径按现网 `/opt/teslamate-chinese` 编写；其他部署把目录换成实际 Compose 自定义目录即可。
+通用步骤是：先在 Compose 目录从容器导出官方原生 JS，再在仓库目录运行对应版本脚本生成补丁副本。不要直接修改容器内文件。
 
 ```bash
-cd /opt/teslamate-chinese
+# 1. 进入保存 Compose 文件的目录，导出原生 JS
+cd /opt/teslamate   # 或你的实际 Compose 目录，例如 /opt/teslamate-chinese
+ls -1 compose.yml docker-compose.yml 2>/dev/null
+sudo docker compose cp teslamate:/opt/app/lib/teslamate-4.6.0/priv/static/assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86.js \
+  /opt/teslamate-cn-patches/assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-original.js
 
-# 1. 从容器导出官方原生 JS（不要直接修改容器内文件）
-sudo docker cp teslamate-chinese-teslamate-1:/opt/app/lib/teslamate-4.6.0/priv/static/assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86.js \
-  ./customizations/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-native.js
-
-# 2. 运行仓库脚本生成高德补丁副本
-python3 /opt/teslamate-cn-patches/scripts/patch_teslamate_amap_4_6_0.py \
-  ./customizations/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-native.js \
-  ./customizations/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-cn.js
+# 2. 回到仓库目录，运行 4.6.0 补丁脚本
+cd /opt/teslamate-cn-patches
+python3 scripts/patch_teslamate_amap_4_6_0.py \
+  ./assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-original.js \
+  ./assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-amap.js
 ```
 
-脚本生成的是服务器本地补丁副本；不要把上游编译的 `app-*.js` 或生成后的补丁 JS 提交到 GitHub。
+`docker compose cp` 必须在 Compose 目录内执行；如果 Compose 文件不在当前目录或项目由其他文件指定，显式加上 `-f compose.yml` 或 `-f docker-compose.yml`。
+
+现网旧部署曾把补丁副本放在 `/opt/teslamate-chinese/customizations/`，文件名后缀为 `-cn.js`；这只是服务器上的存放位置示例，不要求新部署沿用。脚本生成的原生备份和补丁副本都属于上游编译资源，不要提交到 GitHub。
 
 ## 配置 Nginx
 
@@ -42,11 +45,13 @@ python3 /opt/teslamate-cn-patches/scripts/patch_teslamate_amap_4_6_0.py \
 
 ```nginx
 location = /assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86.js {
-    alias /opt/teslamate-chinese/customizations/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-cn.js;
+    alias /opt/teslamate-cn-patches/assets/app-c9f306ee3b4e19b1dbbcd6e8eb5f5f86-amap.js;
     default_type application/javascript;
     add_header Cache-Control "no-store";
 }
 ```
+
+alias 路径必须指向你实际生成的补丁文件；若把文件放在自定义目录，就改成那个目录下的实际路径。
 
 检查并重载：
 
